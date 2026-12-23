@@ -6,7 +6,10 @@
 
 https://kikichang1206.github.io/elephant-land/
 
-手機、平板（iPhone 的 Safari 也可以）直接打開網址就能玩，可以「加入主畫面」當成 App 使用。
+手機、平板（iPhone 的 Safari 也可以）直接打開網址就能玩。
+
+**當成 App 用（iPhone）**：用 Safari 打開網址 → 點下方「分享」→「加入主畫面」。之後從桌面的小象圖示打開，會是全螢幕、沒有網址列。
+注意：iPhone 上「主畫面 App」和「Safari」的進度是分開存的，建議固定從主畫面圖示打開。
 
 ## 怎麼開啟（本機）
 
