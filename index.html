@@ -234,6 +234,13 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .gt.rv{background:linear-gradient(#fff7ed,#fed7aa);box-shadow:0 4px 0 #fdba74}
 .gt.wg{background:linear-gradient(#f0fdf4,#bbf7d0);box-shadow:0 4px 0 #86efac}
 .gt.py{background:linear-gradient(#eff6ff,#bfdbfe);box-shadow:0 4px 0 #93c5fd}
+.examTile{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:20px;padding:12px 16px;margin-bottom:10px;font:inherit;color:#7c2d12;cursor:pointer;text-align:left;
+  background:linear-gradient(#fef9c3,#fde68a);box-shadow:0 4px 0 #f59e0b}
+.examTile .ic{font-size:40px}.examTile b{display:block;font-size:19px}.examTile small{display:block;font-size:13px;color:#92400e}
+.exOpts{display:grid;gap:10px;margin:12px 0}
+.exOpts .mcard{font-size:24px;letter-spacing:2px}
+.mcard.bad{background:#fee2e2;color:#991b1b;box-shadow:none}
+.exWord{font-size:56px;font-weight:800;letter-spacing:6px;text-align:center;margin:6px 0}
 .gt.lock{filter:grayscale(.9);opacity:.7}
 .gDots{font-size:15px;letter-spacing:1px;margin-bottom:6px}
 #wgStage{width:220px;height:220px}
@@ -511,6 +518,7 @@ td.ch{font-size:22px;font-weight:700}
   <!-- 闖關 -->
   <section id="pagePractice" class="page" hidden>
     <div id="mapView" class="pv">
+      <button class="examTile" id="exEntry"></button>
       <div class="gameTiles"><button id="rvEntry"></button><button id="wgEntry"></button><button id="pyEntry"></button></div>
       <div class="card mapCard">
         <h3 class="mapTitle">🗺️ 識字大冒險</h3>
@@ -564,6 +572,19 @@ td.ch{font-size:22px;font-weight:700}
         <div id="wgStage"></div>
         <div class="msg" id="wgMsg"></div>
         <div class="btns" id="wgBtns"></div>
+      </div>
+    </div>
+
+    <div id="examView" class="pv" hidden>
+      <div class="card">
+        <div class="lvTop"><button class="link" id="backMap6">← 地圖</button><b>📝 本週考試</b><span id="exNo"></span></div>
+        <div class="gDots" id="exDots"></div>
+        <div class="rvQ" id="exQ"></div>
+        <div class="wword" id="exWord"></div>
+        <div id="exStage"></div>
+        <div class="exOpts" id="exOpts"></div>
+        <div class="msg" id="exMsg"></div>
+        <div class="btns" id="exBtns"></div>
       </div>
     </div>
 
@@ -746,6 +767,31 @@ const DEFAULT_CHARS = [
   {ch:'池', zy:'ㄔˊ',    word:'水池', on:true},
   {ch:'湯', zy:'ㄊㄤ',    word:'喝湯', on:true}
 ];
+/* ===== 📝 本週考試：老師給的重點字＋語詞（換週時只要改這裡，WEEK.id 改新的，地圖就會換成新的重點字） ===== */
+const WEEK = {
+  id:'w-回音',
+  focus:[
+    {ch:'回', zy:'ㄏㄨㄟˊ', word:'回音'}, {ch:'音', zy:'ㄧㄣ', word:'音樂'}, {ch:'到', zy:'ㄉㄠˋ', word:'來到'},
+    {ch:'谷', zy:'ㄍㄨˇ', word:'山谷'}, {ch:'叫', zy:'ㄐㄧㄠˋ', word:'尖叫'}, {ch:'人', zy:'ㄖㄣˊ', word:'客人'},
+    {ch:'嗎', zy:'˙ㄇㄚ', word:'好嗎'}, {ch:'也', zy:'ㄧㄝˇ', word:'也好'}, {ch:'笑', zy:'ㄒㄧㄠˋ', word:'笑話'},
+    {ch:'哈', zy:'ㄏㄚ', word:'哈哈大笑'}
+  ],
+  words:[
+    ['回音','ㄏㄨㄟˊ ㄧㄣ'], ['口水','ㄎㄡˇ ㄕㄨㄟˇ'], ['來到','ㄌㄞˊ ㄉㄠˋ'], ['山谷','ㄕㄢ ㄍㄨˇ'], ['倒車','ㄉㄠˋ ㄔㄜ'],
+    ['音符','ㄧㄣ ㄈㄨˊ'], ['意思','ㄧˋ ˙ㄙ'], ['開心嗎','ㄎㄞ ㄒㄧㄣ ˙ㄇㄚ'], ['他也笑','ㄊㄚ ㄧㄝˇ ㄒㄧㄠˋ'],
+    ['哈哈大笑','ㄏㄚ ㄏㄚ ㄉㄚˋ ㄒㄧㄠˋ'], ['回收','ㄏㄨㄟˊ ㄕㄡ'], ['音樂','ㄧㄣ ㄩㄝˋ'], ['注音','ㄓㄨˋ ㄧㄣ'],
+    ['河谷','ㄏㄜˊ ㄍㄨˇ'], ['到底','ㄉㄠˋ ㄉㄧˇ'], ['尖叫','ㄐㄧㄢ ㄐㄧㄠˋ'], ['客人','ㄎㄜˋ ㄖㄣˊ'], ['好嗎','ㄏㄠˇ ˙ㄇㄚ'],
+    ['也好','ㄧㄝˇ ㄏㄠˇ'], ['也許','ㄧㄝˇ ㄒㄩˇ'], ['笑話','ㄒㄧㄠˋ ㄏㄨㄚˋ'], ['笑容','ㄒㄧㄠˋ ㄖㄨㄥˊ'], ['哈欠','ㄏㄚ ˙ㄑㄧㄢ']
+  ]
+};
+/* 換成本週重點字：加進字庫、只開重點字（其他字留在字庫，家長可以再勾回來） */
+function applyWeek(d){
+  WEEK.focus.forEach(f => { const c = d.chars.find(x => x.ch === f.ch); if(c){ c.zy = c.zy || f.zy; c.word = f.word; } else d.chars.push({...f, on:true}); });
+  const F = new Set(WEEK.focus.map(f => f.ch));
+  d.chars.forEach(c => c.on = F.has(c.ch));
+  d.chars.sort((a, b) => (F.has(b.ch) - F.has(a.ch)));
+  d.weekId = WEEK.id;
+}
 const CHARS_VERSION = 2;   // 預設字庫改版時加 1，已經在玩的人也會自動補上新字
 const FOOD = [
   {id:'water', name:'清水',   e:'💧', cost:4,  h:5,  j:10},
@@ -839,7 +885,7 @@ function defaults(){
   return {
     name:'', coins:10, hunger:70, joy:70, clean:80, exp:0, no:1 + Math.floor(Math.random() * 9999), sex:'', cnt:{feed:0, bath:0, hug:0, write:0, poop:0}, lastTs:Date.now(), poops:[], digest:0, poopDue:0, poopCoins:0,
     owned:[], wear:{}, bag:{}, boss:{}, scene:'grass', ownedScenes:['grass'],
-    day:'', streak:0, todayDone:[], bonus:false, matchDone:false, fed:false, rvToday:-1, rvPerfect:false, wgToday:-1, pyToday:-1, poly:{},
+    day:'', streak:0, todayDone:[], bonus:false, matchDone:false, fed:false, rvToday:-1, rvPerfect:false, wgToday:-1, pyToday:-1, exToday:-1, poly:{}, exam:{},
     chars:DEFAULT_CHARS.map(c => ({...c})), counts:{}, stats:{}, log:{}, stickers:[],
     cfg:{r3:5, r2:3, r1:2, bonus:20, decay:'normal', outline3:false, rvN:10}
   };
@@ -870,6 +916,7 @@ function load(from){
   }
   else migrateOld(d);
   d.charsVer = CHARS_VERSION;
+  if(d.weekId !== WEEK.id) applyWeek(d);
   return d;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -926,7 +973,7 @@ function dailyCheck(){
   if(S.day === today) return;
   const y = new Date(); y.setDate(y.getDate() - 1);
   S.streak = S.day === dk(y) ? S.streak + 1 : 1;
-  S.day = today; S.todayDone = []; S.bonus = false; S.matchDone = false; S.fed = false; S.rvToday = -1; S.rvPerfect = false; S.poopCoins = 0; S.wgToday = -1; S.pyToday = -1;
+  S.day = today; S.todayDone = []; S.bonus = false; S.matchDone = false; S.fed = false; S.rvToday = -1; S.rvPerfect = false; S.poopCoins = 0; S.wgToday = -1; S.pyToday = -1; S.exToday = -1;
   S.coins += 5;
   toast('☀️ 今天第一次來！+5 🪙');
   if(S.streak >= 3) award('streak3');
@@ -1470,7 +1517,7 @@ function startNode(i){
   cur = i; const n = nodes[i];
   if(n.type === 'char') startLevel(n.c, 0); else startBoss(n);
 }
-$('backMap').onclick = $('backMap2').onclick = $('backMap3').onclick = $('backMap4').onclick = $('backMap5').onclick = $('rMap').onclick = () => { lv = null; rv = null; wg = null; py = null; if(writer && writer.cancelQuiz) try{ writer.cancelQuiz(); }catch(e){} showMap(); };
+$('backMap').onclick = $('backMap2').onclick = $('backMap3').onclick = $('backMap4').onclick = $('backMap5').onclick = $('backMap6').onclick = $('rMap').onclick = () => { lv = null; rv = null; wg = null; py = null; ex = null; if(writer && writer.cancelQuiz) try{ writer.cancelQuiz(); }catch(e){} showMap(); };
 
 function noWriter(){
   if(typeof HanziWriter !== 'undefined') return false;
@@ -1855,6 +1902,10 @@ function renderReviewEntry(){
   const wn = wgCandidates().length;
   if(!wn) tile($('wgEntry'), 'wg', '✍️', '造詞挑戰', '再過 1 關', true, () => toast('先在地圖上通過 1 個字喔！'));
   else tile($('wgEntry'), 'wg', '✍️', '造詞挑戰', S.wgToday >= 0 ? '今天最好 ' + S.wgToday + ' 題' : '看注音寫字', false, startWordGame);
+  const ex = $('exEntry'), wk = examWeak().length;
+  ex.innerHTML = '<span class="ic">📝</span><span><b>本週考試練習</b><small>' + WEEK.words.length + ' 個語詞・看注音寫字＋選注音' +
+    (S.exToday >= 0 ? '・今天最好 ' + S.exToday + ' 題' : '') + (wk ? '・還有 ' + wk + ' 個詞要加油' : '') + '</small></span>';
+  ex.onclick = startExam;
   tile($('pyEntry'), 'py', '🔤', '一字多音', S.pyToday >= 0 ? '今天最好 ' + S.pyToday + ' 題' : '選對的讀音', false, startPoly);
 }
 /* 每天的獎勵以「今天最好的一次」為準，再玩要超過才補差額 */
@@ -1888,7 +1939,7 @@ const WORDS = [
   ['池塘','ㄔˊ ㄊㄤˊ'], ['喝湯','ㄏㄜ ㄊㄤ'], ['湯匙','ㄊㄤ ㄔˊ']
 ];
 function wordBank(){
-  const bank = WORDS.map(([w, z]) => ({w, zy:z.split(' ')}));
+  const bank = WEEK.words.concat(WORDS.filter(x => !WEEK.words.some(y => y[0] === x[0]))).map(([w, z]) => ({w, zy:z.split(' ')}));
   /* 家長自己加、題庫裡沒有詞的字：用它的例詞（只知道這個字的注音） */
   S.chars.forEach(c => {
     if(c.zy && c.word && c.word.includes(c.ch) && !bank.some(b => b.w.includes(c.ch)))
@@ -1968,6 +2019,112 @@ function wgFinish(){
   wg = null;
   showResult({stars:stars || -1, title:stars === 3 ? '全部答對！小作家！' : stars ? '造詞完成！' : '再挑戰一次吧！', lines, weak, noNext:true,
     say:N() + '：' + (stars === 3 ? '你會寫好多詞了！' : '紅色的字再多寫幾次！'), retry:startWordGame});
+  if(!stars) $('rStars').innerHTML = '<span>💪</span>';
+}
+
+/* ========== 📝 本週考試：老師的語詞，兩種題目輪流——看注音寫國字、看國字選注音 ========== */
+const EX_N = 10;
+const exStat = w => (S.exam[w] = S.exam[w] || {ok:0, bad:0, last:-1});
+const examWeak = () => WEEK.words.map(x => x[0]).filter(w => { const e = S.exam[w]; return e && e.last === 0; });
+const EX_TONES = ['', 'ˊ', 'ˇ', 'ˋ'];
+function toneOf(z){ return z[0] === '˙' ? 4 : Math.max(0, EX_TONES.indexOf(z.slice(-1))); }
+function setTone(z, t){ const b = z.replace(/^˙/, '').replace(/[ˊˇˋ]$/, ''); return t === 4 ? '˙' + b : b + EX_TONES[t]; }
+/* 錯的選項：把其中一個字換成別的聲調，或換掉相近的注音 */
+function zyDistract(zs){
+  const out = new Set(), right = zs.join(' '), SW = [['ㄣ','ㄥ'],['ㄢ','ㄤ'],['ㄓ','ㄗ'],['ㄔ','ㄘ'],['ㄕ','ㄙ'],['ㄧㄝ','ㄧㄚ'],['ㄠ','ㄡ'],['ㄖ','ㄌ'],['ㄏ','ㄈ'],['ㄨㄟ','ㄟ']];
+  for(let tries = 0; out.size < 2 && tries < 60; tries++){
+    const v = zs.slice(), i = Math.floor(Math.random() * v.length);
+    if(Math.random() < .65){ const t = toneOf(v[i]); let n; do n = Math.floor(Math.random() * 5) % 4; while(n === t); v[i] = setTone(v[i], n); }
+    else { const sw = SW.filter(p => v[i].includes(p[0]) || v[i].includes(p[1])); if(!sw.length) continue;
+      const p = sw[Math.floor(Math.random() * sw.length)]; v[i] = v[i].includes(p[0]) ? v[i].replace(p[0], p[1]) : v[i].replace(p[1], p[0]); }
+    const j = v.join(' '); if(j !== right) out.add(j);
+  }
+  return [...out];
+}
+let ex = null;
+function startExam(){
+  const all = WEEK.words.map(([w, z]) => ({w, zy:z.split(' ')}));
+  const wt = q => { const e = S.exam[q.w]; return e ? (e.last === 0 ? 6 : 0) + e.bad * 2 - e.ok + 3 : 4; };
+  const qs = weightedOrder(all, wt).slice(0, EX_N).map((q, i) => ({...q, type:i % 2 ? 'zy' : 'write', pos:0, ok:true}));
+  cur = -1; lv = {game:'exam'};
+  ex = {qs, i:0, res:[]};
+  showView('examView'); exShow();
+}
+function exShow(){
+  const q = ex.qs[ex.i];
+  $('exNo').textContent = '第 ' + (ex.i + 1) + ' / ' + ex.qs.length + ' 題';
+  $('exDots').textContent = gameDots(ex.res, ex.qs.length, ex.i);
+  $('exStage').innerHTML = ''; $('exOpts').innerHTML = ''; $('exBtns').innerHTML = ''; $('exMsg').textContent = '';
+  if(q.type === 'write'){ $('exQ').innerHTML = '✏️ 看注音，寫出國字'; q.blanks = [...q.w].map((c, i) => i); exTiles(q); exWrite(); }
+  else exChoose(q);
+}
+function exTiles(q){
+  $('exWord').innerHTML = [...q.w].map((ch, i) => {
+    const done = i < q.pos, now = i === q.pos;
+    return '<div class="wt blank' + (done ? ' done' : '') + (now ? ' cur' : '') + '"><span class="wz">' + esc(q.zy[i]) + '</span><span class="wc">' + (done ? esc(ch) : '？') + '</span></div>';
+  }).join('');
+}
+function exWrite(){
+  const q = ex.qs[ex.i], me = ex, ch = q.w[q.pos];
+  $('exStage').innerHTML = ''; $('exBtns').innerHTML = '';
+  if(typeof HanziWriter === 'undefined'){ $('exMsg').textContent = '筆順資料載入失敗，請檢查網路'; return; }
+  let miss = 0, hint = false;
+  $('exMsg').textContent = q.w.length > 1 ? '寫出第 ' + (q.pos + 1) + ' 個字（橘色的格子）' : '寫出這個字';
+  writer = HanziWriter.create($('exStage'), ch, {
+    charDataLoader: charLoader, width:216, height:216, padding:12,
+    showCharacter:false, showOutline:false, strokeColor:'#16a34a', highlightColor:'#f59e0b', outlineColor:'#dcfce7'
+  });
+  const b = document.createElement('button'); b.className = 'btn gray'; b.textContent = '💡 提示';
+  b.onclick = () => { hint = true; writer.showOutline(); $('exMsg').textContent = '跟著淡淡的字寫寫看'; b.remove(); };
+  $('exBtns').appendChild(b);
+  writer.quiz({
+    showHintAfterMisses:3,
+    onMistake(){ if(ex !== me) return; miss++; shake($('exStage')); $('exMsg').textContent = miss >= 3 ? '看亮起來的地方寫 ✨' : '再試一次 💪'; },
+    onCorrectStroke(d){ if(ex === me) $('exMsg').textContent = d.strokesRemaining ? '對！還有 ' + d.strokesRemaining + ' 筆' : ''; },
+    onComplete(){
+      if(ex !== me) return;
+      const ok = miss <= 2 && !hint, st = statOf(ch);
+      if(ok) st.rvOk = (st.rvOk || 0) + 1; else { st.rvBad = (st.rvBad || 0) + 1; q.ok = false; (q.badCh = q.badCh || []).push(ch); }
+      st.rvLast = ok ? 1 : 0;
+      q.pos++; exTiles(q);
+      if(q.pos < q.w.length){ save(); setTimeout(() => { if(ex === me) exWrite(); }, 600); return; }
+      exDone(q, q.ok ? '答對了！「' + q.w + '」🌟' : '寫完了！「' + q.w + '」下次少錯一點喔');
+    }
+  });
+}
+function exChoose(q){
+  $('exQ').innerHTML = '🔊 這個詞的注音是哪一個？';
+  $('exWord').innerHTML = '<div class="exWord">' + esc(q.w) + '</div>';
+  const right = q.zy.join(' ');
+  shuffle([right, ...zyDistract(q.zy)]).forEach(z => {
+    const b = document.createElement('button'); b.className = 'mcard zy'; b.textContent = z;
+    b.onclick = () => {
+      if(q.done) return;
+      if(z === right){ b.classList.add('ok'); q.done = true; exDone(q, q.ok ? '答對了！🌟' : '對了！正確是「' + right + '」'); }
+      else { b.classList.add('bad'); q.ok = false; shake(b); $('exMsg').textContent = '不對喔，再選一次'; }
+    };
+    $('exOpts').appendChild(b);
+  });
+}
+function exDone(q, msg){
+  const e = exStat(q.w); if(q.ok) e.ok++; else e.bad++; e.last = q.ok ? 1 : 0; save();
+  ex.res.push(q.ok); $('exDots').textContent = gameDots(ex.res, ex.qs.length, -1);
+  $('exMsg').textContent = msg; $('exBtns').innerHTML = '';
+  const me = ex, nb = document.createElement('button'); nb.className = 'btn';
+  nb.textContent = ex.i + 1 < ex.qs.length ? '下一題 ➜' : '看成績 ➜';
+  nb.onclick = () => { if(ex !== me) return; ex.i++; if(ex.i < ex.qs.length) exShow(); else exFinish(); };
+  $('exBtns').appendChild(nb);
+}
+function exFinish(){
+  const n = ex.qs.length, k = ex.res.filter(Boolean).length, lines = ['答對 ' + k + ' / ' + n + ' 題'];
+  const bad = ex.qs.filter(q => !q.ok).map(q => q.w);
+  if(bad.length) lines.push('要再練習的詞：' + bad.join('、'));
+  dayReward('exToday', k, n, lines);
+  save(); renderHeader();
+  const stars = starsOf(k, n), weak = [...new Set(ex.qs.flatMap(q => q.badCh || []))];
+  ex = null;
+  showResult({stars:stars || -1, title:stars === 3 ? '全部答對！考試沒問題！' : stars ? '考試練習完成！' : '再練一次吧！', lines, weak, noNext:true,
+    say:N() + '：' + (stars === 3 ? '你好棒，考試一定考一百分！' : '不會的詞再練一次，會越來越厲害！'), retry:startExam});
   if(!stars) $('rStars').innerHTML = '<span>💪</span>';
 }
 
@@ -2172,7 +2329,8 @@ function renderParent(){
   $('sum').innerHTML = [
     '本週有練習 ' + days + ' 天', '本週寫對 ' + writes + ' 次', '平均每次寫錯 ' + (writes ? (miss / writes).toFixed(1) : '—') + ' 筆',
     '連續 ' + S.streak + ' 天', '大象：' + STAGES[stageOf(S.exp)].name, '貼紙 ' + S.stickers.length + '/' + STICKERS.length,
-    '一字多音常錯：' + (Object.keys(S.poly || {}).filter(k => S.poly[k].bad > S.poly[k].ok).join('、') || '沒有')
+    '一字多音常錯：' + (Object.keys(S.poly || {}).filter(k => S.poly[k].bad > S.poly[k].ok).join('、') || '沒有'),
+    '本週考試要加油：' + (examWeak().join('、') || '沒有')
   ].map(t => '<span class="pill">' + t + '</span>').join('');
   // 每字狀況
   $('statBody').innerHTML = S.chars.map(c => {
@@ -2296,7 +2454,7 @@ $('clearRecBtn').onclick = () => {
   ask('確定要清除學習紀錄嗎？星星、練習紀錄、挑戰成績會歸零，小象和金幣會保留。').then(ok => {
     if(!ok) return;
     Object.assign(S, {stats:{}, log:{}, boss:{}, poly:{}, todayDone:[], bonus:false, matchDone:false,
-      rvToday:-1, rvPerfect:false, wgToday:-1, pyToday:-1});
+      rvToday:-1, rvPerfect:false, wgToday:-1, pyToday:-1, exToday:-1, exam:{}});
     S.cnt.write = 0;
     save(); renderParent(); toast('學習紀錄已經清除');
   });
