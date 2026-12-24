@@ -213,7 +213,7 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .steps span.done{background:#dcfce7;color:#15803d}
 #stage,#rvStage,#wgStage{width:240px;height:240px;margin:0 auto;border-radius:12px;border:2px solid #fca5a5;
   background:linear-gradient(#fecaca,#fecaca) center/100% 1px no-repeat,linear-gradient(#fecaca,#fecaca) center/1px 100% no-repeat,#fffdf7}
-.info{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.info{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .pill{background:#e0f2fe;border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700}
 .pill.g{background:#dcfce7}
 .msg{min-height:26px;font-size:18px;font-weight:700;color:var(--blue);margin:6px 0}
@@ -245,9 +245,20 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .gDots{font-size:15px;letter-spacing:1px;margin-bottom:6px}
 #wgStage{width:220px;height:220px}
 .wword{display:flex;justify-content:center;gap:8px;margin:4px 0 12px}
-.wt{width:64px;border-radius:14px;background:#f8fafc;border:3px solid #e2e8f0;padding:4px 0 6px}
-.wt .wz{display:block;font-size:15px;font-weight:700;color:#0369a1;min-height:20px;letter-spacing:1px}
-.wt .wc{display:block;font-size:38px;font-weight:800;line-height:1.1;color:#334155}
+.wt{min-width:72px;border-radius:14px;background:#f8fafc;border:3px solid #e2e8f0;padding:6px 6px 6px 8px;display:flex;align-items:center;justify-content:center;gap:2px}
+.wt .wz{font-size:18px;font-weight:700;color:#0369a1;min-width:16px}
+.wt .wc{font-size:40px;font-weight:800;line-height:1.1;color:#334155}
+.zv{display:inline-flex;align-items:center;vertical-align:middle;line-height:1;margin:0 .12em;letter-spacing:0}
+.zv .zb{display:flex;flex-direction:column;align-items:center}
+.zv i{font-style:normal}
+.zv .zb i{line-height:1.02}
+.zv .zl{font-size:.9em;line-height:.6 !important}
+.zv .zt{font-size:.9em;line-height:1;align-self:flex-end;margin-left:.04em;margin-bottom:.15em}
+.zv .zt.n1{align-self:center;margin-bottom:0}
+.mcard.zy,.exOpts .mcard{display:flex;align-items:center;justify-content:center;gap:.25em}
+.exOpts .mcard{font-size:26px;min-height:110px;gap:.6em}
+#zy{font-size:22px;padding:6px 14px;height:auto;border-radius:16px;display:inline-flex;align-items:center}
+.mcard.zy .zv{margin:0 .25em}
 .wt.blank{background:#fff;border-style:dashed;border-color:#86efac}
 .wt.blank .wc{color:#cbd5e1}
 .wt.cur{border-color:#f59e0b;border-style:solid;background:#fffbeb;animation:pulseB 1.2s infinite}
@@ -255,7 +266,7 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 @keyframes pulseB{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .mcard.pw{font-size:30px;letter-spacing:2px}
 .mcard.pw .hl{color:#ea580c;font-weight:900}
-.mcard.pw .pzy{display:block;font-size:15px;color:#0369a1;letter-spacing:1px;min-height:0}
+.mcard.pw .pzy{display:inline-block;vertical-align:middle;margin-left:4px;font-size:15px;color:#0369a1;letter-spacing:1px;min-height:0}
 .rvQ small{font-size:14px;color:#64748b;font-weight:700}
 #rvDots{font-size:13px;letter-spacing:-1px;white-space:nowrap}
 .rvQ{font-size:20px;font-weight:700;margin:4px 0 10px;color:#334155}
@@ -1546,7 +1557,7 @@ function startLevel(c, step){
   lv = {c, step, hearts:3, miss:0};
   showView('levelView');
   $('lvTitle').textContent = '第 ' + nodes[cur].no + ' 關：' + c.ch;
-  $('zy').textContent = c.zy || '—'; $('word').textContent = '例：' + (c.word || '—');
+  $('zy').innerHTML = c.zy ? zyV(c.zy) : '—'; $('word').textContent = '例：' + (c.word || '—');
   $('count').textContent = S.counts[c.ch] || '?';
   runStep();
 }
@@ -1661,10 +1672,19 @@ function startBoss(n){
     shuffle([...pool]).forEach(c => R.appendChild(mcard(S.counts[c.ch] + ' 畫', S.counts[c.ch], 'num')));
   }).catch(() => { $('mmsg').textContent = '筆順資料載入失敗，請檢查網路'; });
 }
+/* 直式注音：符號由上往下排，聲調在右邊，輕聲點在上面 */
+function zyV(z){
+  if(!z) return '';
+  const light = z[0] === '˙'; let b = z.replace(/^˙/, ''), t = '';
+  if(/[ˊˇˋ]$/.test(b)){ t = b.slice(-1); b = b.slice(0, -1); }
+  return '<span class="zv"><span class="zb">' + (light ? '<i class="zl">˙</i>' : '') + [...b].map(x => '<i>' + x + '</i>').join('') + '</span>' +
+    (t ? '<i class="zt n' + [...b].length + '">' + t + '</i>' : '') + '</span>';
+}
+const zyVs = s => String(s || '').split(' ').map(zyV).join('');
 function mcard(text, n, kind){
   const b = document.createElement('button');
   b.className = 'mcard' + (kind === 'num' ? ' num' : kind === 'zy' ? ' num zy' : '');
-  b.textContent = text; b.dataset.n = n; b.dataset.kind = kind;
+  if(kind === 'zy') b.innerHTML = zyVs(text); else b.textContent = text; b.dataset.n = n; b.dataset.kind = kind;
   b.onclick = () => choose(b);
   return b;
 }
@@ -1762,7 +1782,7 @@ function rvDots(){
 }
 function rvPrompt(c){
   const w = blankWord(c);
-  return (c.zy ? '<span class="zyBig">' + esc(c.zy) + '</span>' : '') + (w ? '<span class="wd">' + esc(w) + '</span>' : '');
+  return (c.zy ? '<span class="zyBig">' + zyV(c.zy) + '</span>' : '') + (w ? '<span class="wd">' + esc(w) + '</span>' : '');
 }
 function rvShow(){
   const q = rv.qs[rv.i], c = q.c, me = rv;
@@ -1831,14 +1851,14 @@ function rvShow(){
   }
   opts.forEach(o => {
     const b = document.createElement('button');
-    b.className = 'mcard' + (cls ? ' ' + cls : ''); b.textContent = o;
+    b.className = 'mcard' + (cls ? ' ' + cls : ''); b.dataset.v = o; if(cls === 'zy') b.innerHTML = zyVs(o); else b.textContent = o;
     b.onclick = () => {
       if(q.done) return;
       const ok = o === right;
       b.classList.add(ok ? 'ok' : 'bad');
       if(!ok){
         shake(b);
-        [...$('rvChoices').children].forEach(x => { if(x.textContent === right) x.classList.add('ok'); });
+        [...$('rvChoices').children].forEach(x => { if(x.dataset.v === String(right)) x.classList.add('ok'); });
       }
       $('rvMsg').textContent = ok ? pick(['答對了！', '好厲害！', '沒錯！']) : '答案是「' + right + '」，記起來喔！';
       rvAnswer(ok, !ok);
@@ -1966,7 +1986,7 @@ function wgTiles(q){
   $('wgWord').innerHTML = [...q.w].map((ch, i) => {
     const bi = q.blanks.indexOf(i), done = bi >= 0 && bi < q.pos, now = bi >= 0 && bi === q.pos;
     return '<div class="wt' + (bi >= 0 ? ' blank' : '') + (done ? ' done' : '') + (now ? ' cur' : '') + '">' +
-      '<span class="wz">' + esc(q.zy[i] || '') + '</span><span class="wc">' + (bi < 0 || done ? esc(ch) : '？') + '</span></div>';
+      '<span class="wc">' + (bi < 0 || done ? esc(ch) : '？') + '</span><span class="wz">' + zyV(q.zy[i] || '') + '</span></div>';
   }).join('');
 }
 function wgShow(){
@@ -2061,7 +2081,7 @@ function exShow(){
 function exTiles(q){
   $('exWord').innerHTML = [...q.w].map((ch, i) => {
     const done = i < q.pos, now = i === q.pos;
-    return '<div class="wt blank' + (done ? ' done' : '') + (now ? ' cur' : '') + '"><span class="wz">' + esc(q.zy[i]) + '</span><span class="wc">' + (done ? esc(ch) : '？') + '</span></div>';
+    return '<div class="wt blank' + (done ? ' done' : '') + (now ? ' cur' : '') + '"><span class="wc">' + (done ? esc(ch) : '？') + '</span><span class="wz">' + zyV(q.zy[i]) + '</span></div>';
   }).join('');
 }
 function exWrite(){
@@ -2097,7 +2117,7 @@ function exChoose(q){
   $('exWord').innerHTML = '<div class="exWord">' + esc(q.w) + '</div>';
   const right = q.zy.join(' ');
   shuffle([right, ...zyDistract(q.zy)]).forEach(z => {
-    const b = document.createElement('button'); b.className = 'mcard zy'; b.textContent = z;
+    const b = document.createElement('button'); b.className = 'mcard zy'; b.dataset.v = z; b.innerHTML = zyVs(z);
     b.onclick = () => {
       if(q.done) return;
       if(z === right){ b.classList.add('ok'); q.done = true; exDone(q, q.ok ? '答對了！🌟' : '對了！正確是「' + right + '」'); }
@@ -2181,7 +2201,7 @@ function pyShow(){
   });
   q.pairs.map(p => p.zy).sort().forEach(z => {
     const b = document.createElement('button'); b.className = 'mcard num zy'; b.dataset.n = z; b.dataset.kind = 'z';
-    b.textContent = z; b.onclick = () => pyChoose(b); R.appendChild(b);
+    b.innerHTML = zyV(z); b.onclick = () => pyChoose(b); R.appendChild(b);
   });
 }
 function pyChoose(b){
@@ -2194,7 +2214,7 @@ function pyChoose(b){
   py.sel = null; s.classList.remove('sel');
   if(s.dataset.n === b.dataset.n){
     [s, b].forEach(x => x.classList.add('ok'));
-    const wcard = s.dataset.kind === 'w' ? s : b; wcard.querySelector('.pzy').textContent = wcard.dataset.n;
+    const wcard = s.dataset.kind === 'w' ? s : b; wcard.querySelector('.pzy').innerHTML = zyV(wcard.dataset.n);
     q.got++; $('pyMsg').textContent = '答對了！';
     if(q.got === q.pairs.length) pyDone(q);
   } else {
@@ -2208,7 +2228,7 @@ function pyDone(q){
   if(ok) st.ok++; else st.bad++;
   save();
   py.res.push(ok); $('pyDots').textContent = gameDots(py.res, py.qs.length, -1);
-  $('pyMsg').innerHTML = (ok ? '全對！🌟<br>' : '配好了！<br>') + q.pairs.map(p => '「' + esc(p.w) + '」的' + esc(q.ch) + '唸 <b>' + esc(p.zy) + '</b>').join('<br>');
+  $('pyMsg').innerHTML = (ok ? '全對！🌟<br>' : '配好了！<br>') + q.pairs.map(p => '「' + esc(p.w) + '」的' + esc(q.ch) + '唸 <b>' + zyV(p.zy) + '</b>').join('<br>');
   const nb = document.createElement('button'); nb.className = 'btn';
   nb.textContent = py.i + 1 < py.qs.length ? '下一題 ➜' : '看成績 ➜';
   nb.onclick = () => { py.i++; if(py.i < py.qs.length) pyShow(); else pyFinish(); };
