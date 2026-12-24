@@ -21,6 +21,7 @@ https://kikichang1206.github.io/elephant-land/
 
 - `index.html`：遊戲本體（單一檔案）
 - `chars.js`：內建的筆順資料，來自 [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data)（Arphic Public License）
+- `zy.js`：常用字注音（家長新增字時自動帶入），來自 Unicode Unihan 的讀音（台灣讀音優先，經 [unicode-pinyin](https://www.npmjs.com/package/unicode-pinyin)，MIT；資料 © Unicode, Inc.，Unicode License v3），並依教育部讀音修正部分兩岸差異字
 - `設計說明.md`：各頁面的設計、規則和數值
 
 ## 資料儲存

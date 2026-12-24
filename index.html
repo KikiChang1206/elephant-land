@@ -662,7 +662,7 @@ td.ch{font-size:22px;font-weight:700}
         <div id="libList"></div>
         <div class="form">
           <label>字<input id="addCh" class="one" maxlength="2"></label>
-          <label>注音<input id="addZy" placeholder="ㄕㄨㄟˇ"></label>
+          <label>注音（會自動帶入）<input id="addZy" placeholder="ㄕㄨㄟˇ"></label>
           <label>例詞<input id="addWord" placeholder="河水"></label>
           <button class="btn sm" id="addBtn">加入</button>
         </div>
@@ -717,6 +717,7 @@ td.ch{font-size:22px;font-weight:700}
   </div>
 </div>
 <script src="chars.js"></script>
+<script src="zy.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js"></script>
 <script>
 /* ========== 內容設定 ========== */
@@ -2210,6 +2211,22 @@ function renderParent(){
   $('cfgBonus').value = S.cfg.bonus; $('cfgDecay').value = S.cfg.decay; $('cfgOutline').checked = !!S.cfg.outline3; $('cfgRvN').value = S.cfg.rvN || 10;
 }
 function libMsg(t, bad){ $('libMsg').textContent = t; $('libMsg').style.color = bad ? '#b91c1c' : '#15803d'; }
+/* 注音自動帶入：內建常用字的台灣讀音（zy.js），破音字提醒家長確認 */
+let zyAuto = '';
+function zyOf(ch){
+  if(!window.ZY_MAP){ window.ZY_MAP = {}; (window.ZY_DATA || '').split('|').forEach(x => { const c = [...x][0]; if(c) ZY_MAP[c] = x.slice(c.length); }); }
+  const k = S.chars.find(c => c.ch === ch && c.zy); if(k) return k.zy;
+  return ZY_MAP[ch] || '';
+}
+$('addCh').addEventListener('input', () => {
+  const ch = $('addCh').value.trim(), z = $('addZy');
+  if([...ch].length !== 1){ if(z.value === zyAuto) z.value = ''; zyAuto = ''; libMsg(''); return; }
+  if(z.value && z.value !== zyAuto) return;          /* 家長自己打過的不要蓋掉 */
+  const found = zyOf(ch); z.value = zyAuto = found;
+  const poly = POLY.find(p => p.ch === ch);
+  if(poly) libMsg('「' + ch + '」有好幾種唸法：' + poly.r.map(r => r[0] + '（' + r[1][0] + '）').join('、') + '，請確認注音');
+  else libMsg(found ? '注音已經自動帶入（建議確認一下，有錯可以直接改）' : '找不到「' + ch + '」的注音，請自己輸入');
+});
 $('addBtn').onclick = () => {
   const ch = $('addCh').value.trim(), zy = $('addZy').value.trim(), word = $('addWord').value.trim();
   if([...ch].length !== 1 || !/\p{Script=Han}/u.test(ch)) return libMsg('請輸入一個中文字', true);
@@ -2218,7 +2235,7 @@ $('addBtn').onclick = () => {
   loadChar(ch).then(d => {
     S.counts[ch] = d.strokes.length;
     S.chars.push({ch, zy, word, on:true}); save();
-    $('addCh').value = $('addZy').value = $('addWord').value = '';
+    $('addCh').value = $('addZy').value = $('addWord').value = ''; zyAuto = '';
     renderParent(); libMsg('已加入「' + ch + '」，共 ' + d.strokes.length + ' 畫');
   }).catch(() => libMsg('找不到「' + ch + '」的筆順資料（內建字庫沒有這個字，而且無法連網查詢）', true));
 };
