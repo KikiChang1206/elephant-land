@@ -635,6 +635,16 @@ td.ch{font-size:22px;font-weight:700}
 
     <div id="pBody" hidden>
       <div class="card">
+        <h3 style="margin-top:0">🔄 重置</h3>
+        <div class="btns" style="justify-content:flex-start">
+          <button class="btn sm alt" id="clearRecBtn">只清除學習紀錄</button>
+          <button class="btn sm red" id="resetBtn">全部重來</button>
+        </div>
+        <p class="hint">「只清除學習紀錄」：星星、練習紀錄、寶箱、挑戰成績歸零，小象、金幣、背包、衣服和貼紙保留。<br>
+        「全部重來」：小象、金幣、背包、貼紙、紀錄全部歸零，回到幫小象取名字的畫面。字庫和家長設定會保留。</p>
+      </div>
+
+      <div class="card">
         <h3 style="margin-top:0">📅 最近 7 天</h3>
         <div class="week" id="week"></div>
         <div class="sum" id="sum"></div>
@@ -679,7 +689,6 @@ td.ch{font-size:22px;font-weight:700}
         <div class="btns" style="justify-content:flex-start">
           <button class="btn sm" id="exportBtn">匯出備份文字</button>
           <button class="btn sm alt" id="importBtn">匯入備份檔</button>
-          <button class="btn sm red" id="resetBtn">全部重置</button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
       </div>
@@ -2258,9 +2267,21 @@ $('importFile').onchange = e => {
   e.target.value = '';
 };
 $('resetBtn').onclick = () => {
-  ask('確定要清除全部進度嗎？大象、金幣、紀錄都會歸零。').then(ok => {
+  ask('確定要全部重來嗎？小象、金幣、背包、貼紙、紀錄都會歸零（字庫和設定會保留）。').then(ok => {
     if(!ok) return;
-    restore(defaults()); dailyCheck(); save(); renderHome();
+    const d = defaults();
+    d.chars = S.chars; d.counts = S.counts; d.cfg = S.cfg; d.charsVer = S.charsVer;
+    d.day = dk(); d.streak = 1;          /* 不再送「今天第一次來」的金幣 */
+    restore(d); renderHome(); renderBag(); toast('已經全部重來了');
+  });
+};
+$('clearRecBtn').onclick = () => {
+  ask('確定要清除學習紀錄嗎？星星、練習紀錄、挑戰成績會歸零，小象和金幣會保留。').then(ok => {
+    if(!ok) return;
+    Object.assign(S, {stats:{}, log:{}, boss:{}, poly:{}, todayDone:[], bonus:false, matchDone:false,
+      rvToday:-1, rvPerfect:false, wgToday:-1, pyToday:-1});
+    S.cnt.write = 0;
+    save(); renderParent(); toast('學習紀錄已經清除');
   });
 };
 
