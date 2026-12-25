@@ -264,6 +264,7 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .wt.blank{background:#fff;border-style:dashed;border-color:#86efac}
 .wt.blank .wc{color:#cbd5e1}
 .wt.cur{border-color:#f59e0b;border-style:solid;background:#fffbeb;animation:pulseB 1.2s infinite}
+.wt.teach{border-color:#93c5fd}.wt.teach.cur{border-color:#3b82f6;background:#eff6ff}
 .wt.done{border-style:solid;border-color:#22c55e;background:#dcfce7}.wt.done .wc{color:#15803d}
 @keyframes pulseB{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .mcard.pw{font-size:30px;letter-spacing:2px}
@@ -782,19 +783,22 @@ const DEFAULT_CHARS = [
 ];
 /* ===== 📝 本週考試：老師給的重點字＋語詞（換週時只要改這裡，WEEK.id 改新的，地圖就會換成新的重點字） ===== */
 const WEEK = {
-  id:'w-回音',
+  id:'w-回音-2',
   focus:[
     {ch:'回', zy:'ㄏㄨㄟˊ', word:'回音'}, {ch:'音', zy:'ㄧㄣ', word:'音樂'}, {ch:'到', zy:'ㄉㄠˋ', word:'來到'},
     {ch:'谷', zy:'ㄍㄨˇ', word:'山谷'}, {ch:'叫', zy:'ㄐㄧㄠˋ', word:'尖叫'}, {ch:'人', zy:'ㄖㄣˊ', word:'客人'},
     {ch:'嗎', zy:'˙ㄇㄚ', word:'好嗎'}, {ch:'也', zy:'ㄧㄝˇ', word:'也好'}, {ch:'笑', zy:'ㄒㄧㄠˋ', word:'笑話'},
-    {ch:'哈', zy:'ㄏㄚ', word:'哈哈大笑'}
+    {ch:'哈', zy:'ㄏㄚ', word:'哈哈大笑'}, {ch:'是', zy:'ㄕˋ', word:'是嗎'}
   ],
   words:[
     ['回音','ㄏㄨㄟˊ ㄧㄣ'], ['口水','ㄎㄡˇ ㄕㄨㄟˇ'], ['來到','ㄌㄞˊ ㄉㄠˋ'], ['山谷','ㄕㄢ ㄍㄨˇ'], ['倒車','ㄉㄠˋ ㄔㄜ'],
     ['音符','ㄧㄣ ㄈㄨˊ'], ['意思','ㄧˋ ˙ㄙ'], ['開心嗎','ㄎㄞ ㄒㄧㄣ ˙ㄇㄚ'], ['他也笑','ㄊㄚ ㄧㄝˇ ㄒㄧㄠˋ'],
     ['哈哈大笑','ㄏㄚ ㄏㄚ ㄉㄚˋ ㄒㄧㄠˋ'], ['回收','ㄏㄨㄟˊ ㄕㄡ'], ['音樂','ㄧㄣ ㄩㄝˋ'], ['注音','ㄓㄨˋ ㄧㄣ'],
     ['河谷','ㄏㄜˊ ㄍㄨˇ'], ['到底','ㄉㄠˋ ㄉㄧˇ'], ['尖叫','ㄐㄧㄢ ㄐㄧㄠˋ'], ['客人','ㄎㄜˋ ㄖㄣˊ'], ['好嗎','ㄏㄠˇ ˙ㄇㄚ'],
-    ['也好','ㄧㄝˇ ㄏㄠˇ'], ['也許','ㄧㄝˇ ㄒㄩˇ'], ['笑話','ㄒㄧㄠˋ ㄏㄨㄚˋ'], ['笑容','ㄒㄧㄠˋ ㄖㄨㄥˊ'], ['哈欠','ㄏㄚ ˙ㄑㄧㄢ']
+    ['也好','ㄧㄝˇ ㄏㄠˇ'], ['也許','ㄧㄝˇ ㄒㄩˇ'], ['笑話','ㄒㄧㄠˋ ㄏㄨㄚˋ'], ['笑容','ㄒㄧㄠˋ ㄖㄨㄥˊ'], ['哈欠','ㄏㄚ ˙ㄑㄧㄢ'],
+    /* 加考複習 */
+    ['回家','ㄏㄨㄟˊ ㄐㄧㄚ'], ['遲到','ㄔˊ ㄉㄠˋ'], ['來回','ㄌㄞˊ ㄏㄨㄟˊ'], ['到達','ㄉㄠˋ ㄉㄚˊ'], ['谷口','ㄍㄨˇ ㄎㄡˇ'],
+    ['呼叫','ㄏㄨ ㄐㄧㄠˋ'], ['人數','ㄖㄣˊ ㄕㄨˋ'], ['是嗎','ㄕˋ ˙ㄇㄚ'], ['哈密瓜','ㄏㄚ ㄇㄧˋ ㄍㄨㄚ']
   ]
 };
 /* 換成本週重點字：加進字庫、只開重點字（其他字留在字庫，家長可以再勾回來） */
@@ -2046,6 +2050,11 @@ function wgFinish(){
 
 /* ========== 📝 本週考試：老師的語詞，兩種題目輪流——看注音寫國字、看國字選注音 ========== */
 const EX_N = 10;
+/* 重點字要考；其他沒學過的字先教筆順再寫（不算分） */
+function exTeach(ch){
+  if(WEEK.focus.some(f => f.ch === ch)) return false;
+  return !learned().some(c => c.ch === ch);
+}
 const exStat = w => (S.exam[w] = S.exam[w] || {ok:0, bad:0, last:-1});
 const examWeak = () => WEEK.words.map(x => x[0]).filter(w => { const e = S.exam[w]; return e && e.last === 0; });
 const EX_TONES = ['', 'ˊ', 'ˇ', 'ˋ'];
@@ -2077,19 +2086,20 @@ function exShow(){
   $('exNo').textContent = '第 ' + (ex.i + 1) + ' / ' + ex.qs.length + ' 題';
   $('exDots').textContent = gameDots(ex.res, ex.qs.length, ex.i);
   $('exStage').innerHTML = ''; $('exOpts').innerHTML = ''; $('exBtns').innerHTML = ''; $('exMsg').textContent = '';
-  if(q.type === 'write'){ $('exQ').innerHTML = '✏️ 看注音，寫出國字'; q.blanks = [...q.w].map((c, i) => i); exTiles(q); exWrite(); }
+  if(q.type === 'write'){ $('exQ').innerHTML = '✏️ 看注音，寫出國字'; q.blanks = [...q.w].map((c, i) => i); q.teach = [...q.w].map(exTeach); exTiles(q); exWrite(); }
   else exChoose(q);
 }
 function exTiles(q){
   $('exWord').innerHTML = [...q.w].map((ch, i) => {
     const done = i < q.pos, now = i === q.pos;
-    return '<div class="wt blank' + (done ? ' done' : '') + (now ? ' cur' : '') + '"><span class="wc">' + (done ? esc(ch) : '？') + '</span><span class="wz">' + zyV(q.zy[i]) + '</span></div>';
+    return '<div class="wt blank' + (q.teach && q.teach[i] ? ' teach' : '') + (done ? ' done' : '') + (now ? ' cur' : '') + '"><span class="wc">' + (done ? esc(ch) : '？') + '</span><span class="wz">' + zyV(q.zy[i]) + '</span></div>';
   }).join('');
 }
 function exWrite(){
   const q = ex.qs[ex.i], me = ex, ch = q.w[q.pos];
   $('exStage').innerHTML = ''; $('exBtns').innerHTML = '';
   if(typeof HanziWriter === 'undefined'){ $('exMsg').textContent = '筆順資料載入失敗，請檢查網路'; return; }
+  if(q.teach[q.pos]) return exTeachChar(q, ch, me);
   let miss = 0, hint = false;
   $('exMsg').textContent = q.w.length > 1 ? '寫出第 ' + (q.pos + 1) + ' 個字（橘色的格子）' : '寫出這個字';
   writer = HanziWriter.create($('exStage'), ch, {
@@ -2113,6 +2123,40 @@ function exWrite(){
       exDone(q, q.ok ? '答對了！「' + q.w + '」🌟' : '寫完了！「' + q.w + '」下次少錯一點喔');
     }
   });
+}
+/* 新字：先看筆順動畫，再跟著淡淡的字寫一次 */
+function exTeachChar(q, ch, me){
+  $('exMsg').textContent = '「' + ch + '」是新的字，先看怎麼寫 👀';
+  writer = HanziWriter.create($('exStage'), ch, {
+    charDataLoader: charLoader, width:216, height:216, padding:12,
+    showCharacter:false, showOutline:true, strokeColor:'#2563eb', outlineColor:'#dbeafe', highlightColor:'#f59e0b',
+    strokeAnimationSpeed:1, delayBetweenStrokes:400
+  });
+  const play = () => writer.animateCharacter();
+  setTimeout(() => { if(ex === me) play(); }, 300);
+  const again = document.createElement('button'); again.className = 'btn alt'; again.textContent = '再看一次'; again.onclick = play;
+  const go = document.createElement('button'); go.className = 'btn'; go.textContent = '換我寫 ✏️';
+  go.onclick = () => {
+    if(ex !== me) return;
+    $('exBtns').innerHTML = ''; $('exStage').innerHTML = '';
+    $('exMsg').textContent = '跟著淡淡的字寫「' + ch + '」';
+    writer = HanziWriter.create($('exStage'), ch, {
+      charDataLoader: charLoader, width:216, height:216, padding:12,
+      showCharacter:false, showOutline:true, strokeColor:'#16a34a', outlineColor:'#e2e8f0', highlightColor:'#f59e0b'
+    });
+    writer.quiz({
+      showHintAfterMisses:2,
+      onMistake(){ if(ex === me){ shake($('exStage')); $('exMsg').textContent = '看亮起來的地方寫 ✨'; } },
+      onCorrectStroke(d){ if(ex === me) $('exMsg').textContent = d.strokesRemaining ? '對！還有 ' + d.strokesRemaining + ' 筆' : ''; },
+      onComplete(){
+        if(ex !== me) return;
+        q.pos++; exTiles(q);
+        if(q.pos < q.w.length){ $('exMsg').textContent = '學會「' + ch + '」了！'; setTimeout(() => { if(ex === me) exWrite(); }, 700); return; }
+        exDone(q, q.ok ? '答對了！「' + q.w + '」🌟' : '寫完了！「' + q.w + '」下次少錯一點喔');
+      }
+    });
+  };
+  $('exBtns').append(again, go);
 }
 function exChoose(q){
   $('exQ').innerHTML = '🔊 這個詞的注音是哪一個？';
