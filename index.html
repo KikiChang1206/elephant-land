@@ -211,8 +211,10 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .steps span{flex:1;border-radius:999px;padding:7px 0;font-size:14px;font-weight:700;background:#f1f5f9;color:#94a3b8}
 .steps span.on{background:var(--blue);color:#fff}
 .steps span.done{background:#dcfce7;color:#15803d}
-#stage,#rvStage,#wgStage{width:240px;height:240px;margin:0 auto;border-radius:12px;border:2px solid #fca5a5;
-  background:linear-gradient(#fecaca,#fecaca) center/100% 1px no-repeat,linear-gradient(#fecaca,#fecaca) center/1px 100% no-repeat,#fffdf7}
+/* 田字格：外框實線、中間十字虛線，像寫字本 */
+#stage,#rvStage,#wgStage,#exStage{width:240px;height:240px;margin:0 auto;border-radius:6px;border:3px solid #f87171;
+  background:repeating-linear-gradient(90deg,#fca5a5 0 6px,transparent 6px 12px) center/100% 2px no-repeat,
+    repeating-linear-gradient(#fca5a5 0 6px,transparent 6px 12px) center/2px 100% no-repeat,#fffdf7}
 .info{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .pill{background:#e0f2fe;border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700}
 .pill.g{background:#dcfce7}
@@ -243,7 +245,7 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .exWord{font-size:56px;font-weight:800;letter-spacing:6px;text-align:center;margin:6px 0}
 .gt.lock{filter:grayscale(.9);opacity:.7}
 .gDots{font-size:15px;letter-spacing:1px;margin-bottom:6px}
-#wgStage{width:220px;height:220px}
+#wgStage,#exStage{width:220px;height:220px}
 .wword{display:flex;justify-content:center;gap:8px;margin:4px 0 12px}
 .wt{min-width:72px;border-radius:14px;background:#f8fafc;border:3px solid #e2e8f0;padding:6px 6px 6px 8px;display:flex;align-items:center;justify-content:center;gap:2px}
 .wt .wz{font-size:18px;font-weight:700;color:#0369a1;min-width:16px}
