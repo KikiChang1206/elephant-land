@@ -194,6 +194,8 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .node.lock{background:#e2e8f0;color:#94a3b8;font-size:26px;box-shadow:0 5px 0 #cbd5e1}
 .node.boss{border-radius:22px}
 .node.boss.lock{filter:grayscale(1)}
+.node.stop{background:linear-gradient(#fef9c3,#fde68a);box-shadow:0 5px 0 #f59e0b}
+.node.stop.done{background:linear-gradient(#dcfce7,#86efac);box-shadow:0 5px 0 #22c55e}
 .node .st{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:14px;white-space:nowrap;letter-spacing:-2px}
 .node .me{position:absolute;top:-38px;left:50%;font-size:30px;animation:hop 1s infinite}
 .node .no{position:absolute;top:-6px;left:-8px;font-size:11px;background:#fff;border-radius:999px;padding:1px 6px;color:#475569;box-shadow:0 1px 0 #cbd5e1}
@@ -1472,7 +1474,9 @@ function useItem(item, ghost){
 
 /* ========== 闖關 ========== */
 const MAP_DECO = ['🌳', '🌸', '🍄', '⛰️', '🌻', '🪨', '🌲', '🦋'];
-let nodes = [], cur = -1, lv = null, writer = null;
+let nodes = [], cur = -1, lv = null, writer = null, stopNode = null;
+const STOP_ORDER = ['exam', 'word', 'poly', 'review'];
+const STOP_INFO = {exam:['📝', '考試練習'], word:['✍️', '造詞挑戰'], poly:['🔤', '一字多音'], review:['🔥', '複習挑戰']};
 
 /* 每 3 個字後面接一個寶箱關（至少要 2 個字才有寶箱） */
 function buildNodes(){
@@ -1480,16 +1484,22 @@ function buildNodes(){
   const groups = [];
   for(let i = 0; i < list.length; i += 3) groups.push(list.slice(i, i + 3));
   if(groups.length > 1 && groups[groups.length - 1].length === 1) groups[groups.length - 2].push(groups.pop()[0]);
+  let gi = 0;
   groups.forEach(g => {
     g.forEach(c => nodes.push({type:'char', c, no:++no}));
     if(g.length < 2) return;
     /* 寶箱輪流考：筆劃配對、注音配對（有字沒填注音時改考筆劃） */
     const kind = b++ % 2 === 1 && g.every(c => c.zy) ? 'zy' : 'stroke';
     nodes.push({type:'boss', kind, chars:g, key:(kind === 'zy' ? 'Z:' : 'B:') + g.map(x => x.ch).join('')});
+    /* 小遊戲站：每組字後面輪流放 考試→造詞→多音→複習，要過了才能往下走 */
+    const learnedN = nodes.filter(n => n.type === 'char').length;
+    let gk = STOP_ORDER[gi++ % STOP_ORDER.length];
+    if(gk === 'review' && learnedN < RV_UNLOCK) gk = 'exam';
+    nodes.push({type:'stop', game:gk, key:'G:' + gk + ':' + g.map(x => x.ch).join('')});
   });
   let open = true;
   nodes.forEach(n => {
-    n.cleared = n.type === 'char' ? ((S.stats[n.c.ch] || {}).best || 0) > 0 : !!S.boss[n.key];
+    n.cleared = n.type === 'char' ? ((S.stats[n.c.ch] || {}).best || 0) > 0 : n.type === 'stop' ? !!(S.stops || {})[n.key] : !!S.boss[n.key];
     n.open = open;
     if(!n.cleared) open = false;
   });
@@ -1512,13 +1522,14 @@ function showMap(){
   nodes.forEach((n, i) => {
     const b = document.createElement('button');
     const isCur = n.open && !n.cleared;
-    b.className = 'node' + (n.type === 'boss' ? ' boss' : '') + (n.cleared ? ' done' : isCur ? ' cur' : n.open ? '' : ' lock');
+    b.className = 'node' + (n.type === 'boss' ? ' boss' : n.type === 'stop' ? ' boss stop' : '') + (n.cleared ? ' done' : isCur ? ' cur' : n.open ? '' : ' lock');
     b.style.left = XS[i % 4] + '%'; b.style.top = (TOP + i * ROW) + 'px';
     if(n.type === 'char'){
       const best = (S.stats[n.c.ch] || {}).best || 0;
       b.innerHTML = (n.open ? esc(n.c.ch) : '🔒') + '<span class="no">' + n.no + '</span>' +
         (n.cleared ? '<span class="st">' + '⭐'.repeat(best) + '☆'.repeat(3 - best) + '</span>' : '');
-    } else b.innerHTML = (n.cleared ? '🎉' : '🎁') + '<span class="st" style="letter-spacing:0;font-size:12px;font-weight:700;color:#475569">' + (n.kind === 'zy' ? '注音配對' : '筆劃配對') + '</span>';
+    } else if(n.type === 'stop') b.innerHTML = (n.open ? (n.cleared ? '🚩' : STOP_INFO[n.game][0]) : '🔒') + '<span class="st" style="letter-spacing:0;font-size:12px;font-weight:700;color:#475569">' + STOP_INFO[n.game][1] + '</span>';
+    else b.innerHTML = (n.cleared ? '🎉' : '🎁') + '<span class="st" style="letter-spacing:0;font-size:12px;font-weight:700;color:#475569">' + (n.kind === 'zy' ? '注音配對' : '筆劃配對') + '</span>';
     if(isCur){ b.innerHTML += '<span class="me">🐘</span>'; curEl = b; }
     b.onclick = () => n.open ? startNode(i) : toast('先完成前面的關卡喔！');
     map.appendChild(b);
@@ -1531,10 +1542,15 @@ function showMap(){
   if(curEl) setTimeout(() => curEl.scrollIntoView({block:'center', behavior:'smooth'}), 100);
 }
 function startNode(i){
-  cur = i; const n = nodes[i];
+  cur = i; const n = nodes[i]; stopNode = null;
+  if(n.type === 'stop'){
+    const fn = {exam:startExam, word:startWordGame, poly:startPoly, review:startReview}[n.game];
+    if(n.game === 'word' && !wgCandidates().length){ toast('先多學幾個字再來喔！'); return; }
+    fn(); stopNode = n; cur = i; return;
+  }
   if(n.type === 'char') startLevel(n.c, 0); else startBoss(n);
 }
-$('backMap').onclick = $('backMap2').onclick = $('backMap3').onclick = $('backMap4').onclick = $('backMap5').onclick = $('backMap6').onclick = $('rMap').onclick = () => { lv = null; rv = null; wg = null; py = null; ex = null; if(writer && writer.cancelQuiz) try{ writer.cancelQuiz(); }catch(e){} showMap(); };
+$('backMap').onclick = $('backMap2').onclick = $('backMap3').onclick = $('backMap4').onclick = $('backMap5').onclick = $('backMap6').onclick = $('rMap').onclick = () => { stopNode = null; lv = null; rv = null; wg = null; py = null; ex = null; if(writer && writer.cancelQuiz) try{ writer.cancelQuiz(); }catch(e){} showMap(); };
 
 function noWriter(){
   if(typeof HanziWriter !== 'undefined') return false;
@@ -1638,6 +1654,12 @@ function winLevel(){
 }
 function showResult(o){
   showView('resultView');
+  if(stopNode){
+    const pass = o.stars >= 1;
+    if(pass && !(S.stops = S.stops || {})[stopNode.key]){ S.stops[stopNode.key] = true; S.coins += 10; o.lines.push('🚩 過關了！+10 🪙，可以往下一關走囉'); save(); renderHeader(); }
+    else if(!pass) o.lines.push('要答對 6 成以上才能過這一關，再挑戰一次！');
+    if(pass) o.noNext = false;
+  }
   $('rStars').innerHTML = o.stars === -1 ? '<span>💔</span>' : o.stars === 0 ? '<span>🎁</span>' :
     [0, 1, 2].map(i => '<span style="animation-delay:' + (i * .25) + 's">' + (i < o.stars ? '⭐' : '☆') + '</span>').join('');
   $('rTitle').textContent = o.title;
@@ -1646,9 +1668,12 @@ function showResult(o){
   $('rWeak').innerHTML = o.weak && o.weak.length ? '<p class="hint" style="margin:10px 0 0;font-weight:700">這幾個字要再多練習：</p><div class="weak">' + o.weak.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '';
   $('rRetry').onclick = o.retry;
   buildNodes();
-  const next = nodes[cur + 1];
+  if(stopNode) cur = nodes.findIndex(n => n.key === stopNode.key);
+  /* 下一關：跳到下一個還沒過的關卡（前面都過了的話就是後面那一關） */
+  let ni = nodes.findIndex((n, i) => i > cur && n.open && !n.cleared); if(ni < 0) ni = cur + 1;
+  const next = nodes[ni];
   $('rNext').hidden = o.noNext || o.stars === -1 || !next || !next.open;
-  if(next){ $('rNext').textContent = next.type === 'boss' ? '寶箱關 🎁 ➜' : '下一關 ➜'; $('rNext').onclick = () => startNode(cur + 1); }
+  if(next){ $('rNext').textContent = next.type === 'boss' ? '寶箱關 🎁 ➜' : next.type === 'stop' ? STOP_INFO[next.game][1] + ' ' + STOP_INFO[next.game][0] + ' ➜' : '下一關 ➜'; $('rNext').onclick = () => startNode(ni); }
 }
 
 /* 寶箱關：字和筆劃數配對，或字和注音配對（用答案比對，兩個字答案一樣時點哪張都算對） */
@@ -1917,6 +1942,7 @@ function rvFinish(){
 
 /* ========== 小遊戲入口：複習挑戰／造詞挑戰／一字多音 ========== */
 function tile(el, cls, ic, title, sub, lock, onclick){
+  const f = onclick; onclick = () => { stopNode = null; f(); };
   el.className = 'gt ' + cls + (lock ? ' lock' : '');
   el.innerHTML = '<span class="ic">' + (lock ? '🔒' : ic) + '</span><b>' + title + '</b><small>' + sub + '</small>';
   el.onclick = onclick;
@@ -1931,7 +1957,7 @@ function renderReviewEntry(){
   const ex = $('exEntry'), wk = examWeak().length;
   ex.innerHTML = '<span class="ic">📝</span><span><b>本週考試練習</b><small>' + WEEK.words.length + ' 個語詞・看注音寫字＋選注音' +
     (S.exToday >= 0 ? '・今天最好 ' + S.exToday + ' 題' : '') + (wk ? '・還有 ' + wk + ' 個詞要加油' : '') + '</small></span>';
-  ex.onclick = startExam;
+  ex.onclick = () => { stopNode = null; startExam(); };
   tile($('pyEntry'), 'py', '🔤', '一字多音', S.pyToday >= 0 ? '今天最好 ' + S.pyToday + ' 題' : '選對的讀音', false, startPoly);
 }
 /* 每天的獎勵以「今天最好的一次」為準，再玩要超過才補差額 */
@@ -2519,7 +2545,7 @@ $('resetBtn').onclick = () => {
 $('clearRecBtn').onclick = () => {
   ask('確定要清除學習紀錄嗎？星星、練習紀錄、挑戰成績會歸零，小象和金幣會保留。').then(ok => {
     if(!ok) return;
-    Object.assign(S, {stats:{}, log:{}, boss:{}, poly:{}, todayDone:[], bonus:false, matchDone:false,
+    Object.assign(S, {stats:{}, log:{}, boss:{}, stops:{}, poly:{}, todayDone:[], bonus:false, matchDone:false,
       rvToday:-1, rvPerfect:false, wgToday:-1, pyToday:-1, exToday:-1, exam:{}});
     S.cnt.write = 0;
     save(); renderParent(); toast('學習紀錄已經清除');
