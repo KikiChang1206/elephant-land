@@ -214,7 +214,10 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 .steps span.on{background:var(--blue);color:#fff}
 .steps span.done{background:#dcfce7;color:#15803d}
 /* 田字格：外框實線、中間十字虛線，像寫字本 */
-#stage,#rvStage,#wgStage,#exStage{width:240px;height:240px;margin:0 auto;border-radius:6px;border:3px solid #f87171;
+.gridRow{display:flex;justify-content:center;align-items:center;gap:4px;margin:0 auto}
+.gridZy{font-size:32px;font-weight:700;color:#075985;min-width:40px;display:flex;justify-content:center}
+.gridZy:empty{display:none}
+#stage,#rvStage,#wgStage,#exStage{width:240px;height:240px;margin:0;flex:none;border-radius:6px;border:3px solid #f87171;
   background:repeating-linear-gradient(90deg,#fca5a5 0 6px,transparent 6px 12px) center/100% 2px no-repeat,
     repeating-linear-gradient(#fca5a5 0 6px,transparent 6px 12px) center/2px 100% no-repeat,#fffdf7}
 .info{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -547,7 +550,7 @@ td.ch{font-size:22px;font-weight:700}
       <div class="card">
         <div class="lvTop"><button class="link" id="backMap">← 地圖</button><b id="lvTitle"></b><span id="hearts"></span></div>
         <div class="steps"><span>① 看一看</span><span>② 描一描</span><span>③ 自己寫</span></div>
-        <div id="stage"></div>
+        <div class="gridRow"><div id="stage"></div><div class="gridZy" id="stageZy"></div></div>
         <div class="info">
           <span class="pill" id="zy"></span>
           <span class="pill" id="word"></span>
@@ -573,7 +576,7 @@ td.ch{font-size:22px;font-weight:700}
         <div class="lvTop"><button class="link" id="backMap3">← 地圖</button><b>🔥 複習挑戰</b><span id="rvNo"></span></div>
         <div id="rvDots"></div>
         <div class="rvQ" id="rvQ"></div>
-        <div id="rvStage"></div>
+        <div class="gridRow"><div id="rvStage"></div><div class="gridZy" id="rvStageZy"></div></div>
         <div id="rvChoices"></div>
         <div class="msg" id="rvMsg"></div>
         <div class="btns" id="rvBtns"></div>
@@ -585,7 +588,7 @@ td.ch{font-size:22px;font-weight:700}
         <div class="lvTop"><button class="link" id="backMap4">← 地圖</button><b>✍️ 造詞挑戰</b><span id="wgNo"></span></div>
         <div class="gDots" id="wgDots"></div>
         <div class="wword" id="wgWord"></div>
-        <div id="wgStage"></div>
+        <div class="gridRow"><div id="wgStage"></div><div class="gridZy" id="wgStageZy"></div></div>
         <div class="msg" id="wgMsg"></div>
         <div class="btns" id="wgBtns"></div>
       </div>
@@ -597,7 +600,7 @@ td.ch{font-size:22px;font-weight:700}
         <div class="gDots" id="exDots"></div>
         <div class="rvQ" id="exQ"></div>
         <div class="wword" id="exWord"></div>
-        <div id="exStage"></div>
+        <div class="gridRow"><div id="exStage"></div><div class="gridZy" id="exStageZy"></div></div>
         <div class="exOpts" id="exOpts"></div>
         <div class="msg" id="exMsg"></div>
         <div class="btns" id="exBtns"></div>
@@ -1579,7 +1582,7 @@ function startLevel(c, step){
   lv = {c, step, hearts:3, miss:0};
   showView('levelView');
   $('lvTitle').textContent = '第 ' + nodes[cur].no + ' 關：' + c.ch;
-  $('zy').innerHTML = c.zy ? zyV(c.zy) : '—'; $('word').textContent = '例：' + (c.word || '—');
+  $('zy').hidden = true; $('stageZy').innerHTML = zyV(c.zy || ''); $('word').textContent = '例：' + (c.word || '—');
   $('count').textContent = S.counts[c.ch] || '?';
   runStep();
 }
@@ -1818,13 +1821,14 @@ function rvPrompt(c){
 function rvShow(){
   const q = rv.qs[rv.i], c = q.c, me = rv;
   rvDots();
-  $('rvStage').innerHTML = ''; $('rvStage').style.display = 'none';
+  $('rvStage').innerHTML = ''; $('rvStage').parentNode.style.display = 'none'; $('rvStageZy').innerHTML = '';
   $('rvChoices').innerHTML = ''; $('rvBtns').innerHTML = ''; $('rvMsg').textContent = '';
   writer = null;
   if(q.type === 'write'){
-    $('rvQ').innerHTML = '<span class="rvType">✍️ 聽寫</span><br>不看字，自己寫出來！<br>' + rvPrompt(c);
+    $('rvQ').innerHTML = '<span class="rvType">✍️ 聽寫</span><br>看注音，自己寫出來！' + (blankWord(c) ? '<br><span class="wd">' + esc(blankWord(c)) + '</span>' : '');
+    $('rvStageZy').innerHTML = zyV(c.zy || '');
     if(typeof HanziWriter === 'undefined'){ $('rvMsg').textContent = '筆順資料載入失敗，這題跳過'; rvBtnNext(); return; }
-    $('rvStage').style.display = '';
+    $('rvStage').parentNode.style.display = '';
     q.miss = 0;
     writer = HanziWriter.create($('rvStage'), c.ch, {
       charDataLoader: charLoader, width:236, height:236, padding:12,
@@ -2029,7 +2033,7 @@ function wgShow(){
 }
 function wgWrite(){
   const q = wg.qs[wg.i], me = wg, ch = q.w[q.blanks[q.pos]];
-  $('wgBtns').innerHTML = ''; $('wgStage').innerHTML = '';
+  $('wgBtns').innerHTML = ''; $('wgStage').innerHTML = ''; $('wgStageZy').innerHTML = zyV(q.zy[q.blanks[q.pos]] || '');
   if(typeof HanziWriter === 'undefined'){ $('wgMsg').textContent = '筆順資料載入失敗，請檢查網路'; return; }
   let miss = 0, hint = false;
   $('wgMsg').textContent = q.blanks.length > 1 ? '寫出第 ' + (q.pos + 1) + ' 個字（橘色的格子）' : '看注音，寫出橘色格子的字';
@@ -2111,7 +2115,8 @@ function exShow(){
   const q = ex.qs[ex.i];
   $('exNo').textContent = '第 ' + (ex.i + 1) + ' / ' + ex.qs.length + ' 題';
   $('exDots').textContent = gameDots(ex.res, ex.qs.length, ex.i);
-  $('exStage').innerHTML = ''; $('exOpts').innerHTML = ''; $('exBtns').innerHTML = ''; $('exMsg').textContent = '';
+  $('exStage').innerHTML = ''; $('exStageZy').innerHTML = ''; $('exOpts').innerHTML = '';
+  $('exStage').parentNode.style.display = q.type === 'write' ? '' : 'none'; $('exBtns').innerHTML = ''; $('exMsg').textContent = '';
   if(q.type === 'write'){ $('exQ').innerHTML = '✏️ 看注音，寫出國字'; q.blanks = [...q.w].map((c, i) => i); q.teach = [...q.w].map(exTeach); exTiles(q); exWrite(); }
   else exChoose(q);
 }
@@ -2123,7 +2128,7 @@ function exTiles(q){
 }
 function exWrite(){
   const q = ex.qs[ex.i], me = ex, ch = q.w[q.pos];
-  $('exStage').innerHTML = ''; $('exBtns').innerHTML = '';
+  $('exStage').innerHTML = ''; $('exBtns').innerHTML = ''; $('exStageZy').innerHTML = zyV(q.zy[q.pos] || '');
   if(typeof HanziWriter === 'undefined'){ $('exMsg').textContent = '筆順資料載入失敗，請檢查網路'; return; }
   if(q.teach[q.pos]) return exTeachChar(q, ch, me);
   let miss = 0, hint = false;
