@@ -220,6 +220,8 @@ input.nm{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-rad
 #stage,#rvStage,#wgStage,#exStage{width:240px;height:240px;margin:0;flex:none;border-radius:6px;border:3px solid #f87171;
   background:repeating-linear-gradient(90deg,#fca5a5 0 6px,transparent 6px 12px) center/100% 2px no-repeat,
     repeating-linear-gradient(#fca5a5 0 6px,transparent 6px 12px) center/2px 100% no-repeat,#fffdf7}
+.lsn{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border-radius:12px;background:#f8fafc;font-weight:700}
+.lsn input{width:22px;height:22px;flex:none}.lsn b{white-space:nowrap;font-size:17px}.lsn small{color:#64748b;font-weight:600;flex:1;text-align:right}
 .info{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .pill{background:#e0f2fe;border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700}
 .pill.g{background:#dcfce7}
@@ -685,6 +687,17 @@ td.ch{font-size:22px;font-weight:700}
       </div>
 
       <div class="card">
+        <h3 style="margin-top:0">📚 本週考試範圍</h3>
+        <p class="hint" style="margin-top:0">勾選要考哪幾課。地圖會換成這些課的重點字，「本週考試練習」只考這些課的語詞。全部勾選就是總複習。</p>
+        <div id="lessonList"></div>
+        <div class="btns" style="justify-content:flex-start">
+          <button class="btn sm alt" id="lessonAll">📖 總複習（全部勾選）</button>
+          <button class="btn sm gray" id="lessonLast">只考最新一課</button>
+        </div>
+        <p class="hint" id="lessonMsg"></p>
+      </div>
+
+      <div class="card">
         <h3 style="margin-top:0">📅 最近 7 天</h3>
         <div class="week" id="week"></div>
         <div class="sum" id="sum"></div>
@@ -786,9 +799,10 @@ const DEFAULT_CHARS = [
   {ch:'池', zy:'ㄔˊ',    word:'水池', on:true},
   {ch:'湯', zy:'ㄊㄤ',    word:'喝湯', on:true}
 ];
-/* ===== 📝 本週考試：老師給的重點字＋語詞（換週時只要改這裡，WEEK.id 改新的，地圖就會換成新的重點字） ===== */
-const WEEK = {
-  id:'w-回音-2',
+/* ===== 📚 課程：每一課的重點字＋考試語詞。家長在家長專區勾選哪幾課是本週考試（全勾＝總複習） =====
+   新增一課：在 LESSONS 後面加一筆，id 不要跟別課重複 */
+const LESSONS = [{
+  id:'L-回音', name:'回音',
   focus:[
     {ch:'回', zy:'ㄏㄨㄟˊ', word:'回音'}, {ch:'音', zy:'ㄧㄣ', word:'音樂'}, {ch:'到', zy:'ㄉㄠˋ', word:'來到'},
     {ch:'谷', zy:'ㄍㄨˇ', word:'山谷'}, {ch:'叫', zy:'ㄐㄧㄠˋ', word:'尖叫'}, {ch:'人', zy:'ㄖㄣˊ', word:'客人'},
@@ -805,7 +819,21 @@ const WEEK = {
     ['回家','ㄏㄨㄟˊ ㄐㄧㄚ'], ['遲到','ㄔˊ ㄉㄠˋ'], ['來回','ㄌㄞˊ ㄏㄨㄟˊ'], ['到達','ㄉㄠˋ ㄉㄚˊ'], ['谷口','ㄍㄨˇ ㄎㄡˇ'],
     ['呼叫','ㄏㄨ ㄐㄧㄠˋ'], ['人數','ㄖㄣˊ ㄕㄨˋ'], ['是嗎','ㄕˋ ˙ㄇㄚ'], ['哈密瓜','ㄏㄚ ㄇㄧˋ ㄍㄨㄚ']
   ]
-};
+}];
+/* 本週考試＝勾選的課合在一起 */
+let WEEK = null;
+function makeWeek(sel){
+  let ls = LESSONS.filter(l => (sel || []).includes(l.id));
+  if(!ls.length) ls = [LESSONS[LESSONS.length - 1]];
+  const focus = [], words = [];
+  ls.forEach(l => {
+    l.focus.forEach(f => { if(!focus.some(x => x.ch === f.ch)) focus.push(f); });
+    l.words.forEach(w => { if(!words.some(x => x[0] === w[0])) words.push(w); });
+  });
+  const all = ls.length > 1 && ls.length === LESSONS.length;
+  return {id:ls.map(l => l.id).join('+'), sel:ls.map(l => l.id), focus, words,
+    title:all ? '總複習' : ls.map(l => '〈' + l.name + '〉').join(''), big:ls.length > 1};
+}
 /* 換成本週重點字：加進字庫、只開重點字（其他字留在字庫，家長可以再勾回來） */
 function applyWeek(d){
   WEEK.focus.forEach(f => { const c = d.chars.find(x => x.ch === f.ch); if(c){ c.zy = c.zy || f.zy; c.word = f.word; } else d.chars.push({...f, on:true}); });
@@ -938,6 +966,7 @@ function load(from){
   }
   else migrateOld(d);
   d.charsVer = CHARS_VERSION;
+  WEEK = makeWeek(d.examSel); d.examSel = WEEK.sel;
   if(d.weekId !== WEEK.id) applyWeek(d);
   return d;
 }
@@ -1959,7 +1988,7 @@ function renderReviewEntry(){
   if(!wn) tile($('wgEntry'), 'wg', '✍️', '造詞挑戰', '再過 1 關', true, () => toast('先在地圖上通過 1 個字喔！'));
   else tile($('wgEntry'), 'wg', '✍️', '造詞挑戰', S.wgToday >= 0 ? '今天最好 ' + S.wgToday + ' 題' : '看注音寫字', false, startWordGame);
   const ex = $('exEntry'), wk = examWeak().length;
-  ex.innerHTML = '<span class="ic">📝</span><span><b>本週考試練習</b><small>' + WEEK.words.length + ' 個語詞・看注音寫字＋選注音' +
+  ex.innerHTML = '<span class="ic">📝</span><span><b>' + (WEEK.title === '總複習' ? '總複習' : '本週考試練習') + '</b><small>' + (WEEK.title === '總複習' ? '' : WEEK.title + '・') + WEEK.words.length + ' 個語詞・看注音寫字＋選注音' +
     (S.exToday >= 0 ? '・今天最好 ' + S.exToday + ' 題' : '') + (wk ? '・還有 ' + wk + ' 個詞要加油' : '') + '</small></span>';
   ex.onclick = () => { stopNode = null; startExam(); };
   tile($('pyEntry'), 'py', '🔤', '一字多音', S.pyToday >= 0 ? '今天最好 ' + S.pyToday + ' 題' : '選對的讀音', false, startPoly);
@@ -2079,7 +2108,7 @@ function wgFinish(){
 }
 
 /* ========== 📝 本週考試：老師的語詞，兩種題目輪流——看注音寫國字、看國字選注音 ========== */
-const EX_N = 10;
+const EX_N = 10, EX_N_BIG = 15;   // 好幾課一起考（總複習）時多一點題目
 /* 重點字要考；其他沒學過的字先教筆順再寫（不算分） */
 function exTeach(ch){
   if(WEEK.focus.some(f => f.ch === ch)) return false;
@@ -2106,7 +2135,7 @@ let ex = null;
 function startExam(){
   const all = WEEK.words.map(([w, z]) => ({w, zy:z.split(' ')}));
   const wt = q => { const e = S.exam[q.w]; return e ? (e.last === 0 ? 6 : 0) + e.bad * 2 - e.ok + 3 : 4; };
-  const qs = weightedOrder(all, wt).slice(0, EX_N).map((q, i) => ({...q, type:i % 2 ? 'zy' : 'write', pos:0, ok:true}));
+  const qs = weightedOrder(all, wt).slice(0, WEEK.big ? EX_N_BIG : EX_N).map((q, i) => ({...q, type:i % 2 ? 'zy' : 'write', pos:0, ok:true}));
   cur = -1; lv = {game:'exam'};
   ex = {qs, i:0, res:[]};
   showView('examView'); exShow();
@@ -2410,7 +2439,24 @@ $('gateOk').onclick = () => {
 $('gateIn').onkeydown = e => { if(e.key === 'Enter') $('gateOk').click(); };
 $('parentClose').onclick = () => { $('parent').hidden = true; showPage(document.querySelector('nav.bottom button.on').dataset.p); };
 
+function renderLessons(){
+  $('lessonList').innerHTML = LESSONS.map(l => '<label class="lsn"><input type="checkbox" value="' + esc(l.id) + '"' + (WEEK.sel.includes(l.id) ? ' checked' : '') + '>' +
+    '<b>' + esc(l.name) + '</b><small>重點字 ' + l.focus.map(f => f.ch).join('') + '・' + l.words.length + ' 個語詞</small></label>').join('');
+  $('lessonList').querySelectorAll('input').forEach(cb => cb.onchange = () => {
+    const sel = [...$('lessonList').querySelectorAll('input:checked')].map(x => x.value);
+    if(!sel.length){ cb.checked = true; $('lessonMsg').textContent = '至少要勾一課喔'; return; }
+    setLessons(sel);
+  });
+  $('lessonMsg').textContent = '目前：' + WEEK.title + '，重點字 ' + WEEK.focus.length + ' 個、語詞 ' + WEEK.words.length + ' 個';
+}
+function setLessons(sel){
+  WEEK = makeWeek(sel); S.examSel = WEEK.sel; applyWeek(S); save(); renderParent();
+  toast('考試範圍換成：' + WEEK.title);
+}
+$('lessonAll').onclick = () => setLessons(LESSONS.map(l => l.id));
+$('lessonLast').onclick = () => setLessons([LESSONS[LESSONS.length - 1].id]);
 function renderParent(){
+  renderLessons();
   // 7 天
   const W = '日一二三四五六'; const week = $('week'); week.innerHTML = '';
   let days = 0, writes = 0, miss = 0;
